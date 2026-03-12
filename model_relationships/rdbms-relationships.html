@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>RDBMS Table Relationships – Teaching Reference</title>
+<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;1,400&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet"/>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0f0f13;
+    --surface: #1a1a24;
+    --border: #2a2a3a;
+    --text: #e8e4d9;
+    --muted: #888;
+    --dim: #555;
+    --teal: #4ECDC4;
+    --yellow: #F7DC6F;
+    --pink: #E8A0BF;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Lora', Georgia, serif;
+    min-height: 100vh;
+  }
+
+  header {
+    background: linear-gradient(135deg, #1a1a24 0%, #0f0f13 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 2rem 2.5rem 1.5rem;
+  }
+  header .meta {
+    display: flex; align-items: baseline; gap: 1rem; margin-bottom: 0.3rem;
+    font-family: 'JetBrains Mono', monospace; font-size: 0.7rem;
+    letter-spacing: 0.25em; text-transform: uppercase; color: var(--dim);
+  }
+  header h1 { font-size: 2.2rem; font-weight: 400; letter-spacing: -0.02em; color: #f0ece0; }
+  header p { color: var(--dim); font-size: 0.9rem; margin-top: 0.4rem; font-family: 'JetBrains Mono', monospace; }
+
+  main { max-width: 1100px; margin: 0 auto; padding: 2rem 2.5rem; }
+
+  /* Relationship Selector */
+  .rel-tabs { display: flex; gap: 0.75rem; margin-bottom: 2rem; }
+  .rel-tab {
+    flex: 1; padding: 1rem; background: var(--surface);
+    border: 2px solid var(--border); border-radius: 8px;
+    color: var(--muted); cursor: pointer; transition: all 0.2s;
+    font-family: 'JetBrains Mono', monospace; font-size: 0.85rem;
+    text-align: center;
+  }
+  .rel-tab .sym { font-size: 1.4rem; margin-bottom: 0.3rem; }
+  .rel-tab.active-11 { background: #4ECDC4; border-color: #1a9e94; color: #0f0f13; font-weight: 700; }
+  .rel-tab.active-1n { background: #F7DC6F; border-color: #c9a800; color: #0f0f13; font-weight: 700; }
+  .rel-tab.active-mn { background: #E8A0BF; border-color: #c0587a; color: #0f0f13; font-weight: 700; }
+
+  /* Description Card */
+  .desc-card {
+    background: var(--surface); border-radius: 8px;
+    padding: 1.25rem 1.5rem; margin-bottom: 1.5rem;
+    display: flex; gap: 2rem;
+    border: 1px solid transparent;
+    border-left-width: 4px;
+  }
+  .desc-card .col { flex: 1; }
+  .desc-card .label {
+    font-family: 'JetBrains Mono', monospace; font-size: 0.7rem;
+    letter-spacing: 0.2em; text-transform: uppercase; margin-bottom: 0.4rem;
+  }
+  .desc-card p { line-height: 1.6; color: #c8c4b9; }
+
+  /* Sub-tabs */
+  .view-tabs { display: flex; gap: 0.5rem; margin-bottom: 1.25rem; }
+  .view-tab {
+    padding: 0.4rem 1rem; background: transparent;
+    border: 1px solid #222; border-radius: 20px;
+    color: var(--dim); cursor: pointer;
+    font-family: 'JetBrains Mono', monospace; font-size: 0.75rem;
+    text-transform: uppercase; letter-spacing: 0.1em;
+    transition: all 0.2s;
+  }
+  .view-tab.active { background: #2a2a3a; border-color: #3a3a4a; color: var(--text); }
+
+  /* Panel */
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* Visual Panel */
+  .visual-wrap {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 8px; padding: 2rem;
+  }
+  .tables-row { display: flex; gap: 2rem; align-items: flex-start; justify-content: center; }
+  .table-col { flex: 1; max-width: 280px; }
+  .table-side-label {
+    font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; color: var(--dim);
+    margin-bottom: 0.5rem; text-transform: uppercase; letter-spacing: 0.1em;
+  }
+  .table-card {
+    background: #0f0f13; border-radius: 8px; overflow: hidden;
+    border: 1px solid rgba(255,255,255,0.08);
+  }
+  .table-head {
+    padding: 0.6rem 0.75rem; border-bottom: 1px solid rgba(255,255,255,0.05);
+    font-family: 'JetBrains Mono', monospace; font-size: 0.9rem; font-weight: 700;
+  }
+  .table-schema {
+    padding: 0.3rem 0.75rem; font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem; color: var(--dim); border-bottom: 1px solid #1f1f2a;
+    display: flex; gap: 1rem;
+  }
+  .fk-label { color: var(--teal); }
+  .table-row {
+    padding: 0.4rem 0.75rem; font-family: 'JetBrains Mono', monospace;
+    font-size: 0.8rem; border-bottom: 1px solid #1a1a24;
+    display: flex; gap: 0.75rem; align-items: center;
+    cursor: default; transition: background 0.15s;
+  }
+  .table-row .row-id { color: var(--dim); min-width: 20px; }
+  .table-row .row-fk { color: var(--teal); margin-left: auto; font-size: 0.72rem; }
+  .table-row.highlighted { }
+
+  .connector {
+    display: flex; flex-direction: column; align-items: center;
+    justify-content: center; padding-top: 3rem; min-width: 80px;
+    font-family: 'JetBrains Mono', monospace; font-size: 1.2rem; font-weight: 700;
+  }
+  .connector-line { width: 2px; height: 60px; }
+  .hint {
+    text-align: center; margin-top: 1.5rem;
+    color: var(--dim); font-family: 'JetBrains Mono', monospace; font-size: 0.75rem;
+  }
+
+  /* Junction Table */
+  .junction-label {
+    font-family: 'JetBrains Mono', monospace; font-size: 0.7rem;
+    color: #c0587a; margin-bottom: 0.5rem; text-transform: uppercase; letter-spacing: 0.1em;
+  }
+  .junction-card {
+    background: #0f0f13; border-radius: 8px; overflow: hidden;
+    border: 2px dashed rgba(232,160,191,0.4);
+  }
+  .junction-schema {
+    padding: 0.3rem 0.75rem; font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem; color: var(--dim); border-bottom: 1px solid #1f1f2a;
+    display: flex; justify-content: space-between;
+  }
+  .junction-row {
+    padding: 0.35rem 0.75rem; font-family: 'JetBrains Mono', monospace;
+    font-size: 0.8rem; border-bottom: 1px solid #1a1a24;
+    display: flex; justify-content: space-between; align-items: center;
+    transition: background 0.15s;
+  }
+  .junction-row .arr { color: #444; }
+
+  /* SQL Panel */
+  .sql-wrap {
+    background: #0d1117; border: 1px solid var(--border); border-radius: 8px; overflow: hidden;
+  }
+  .sql-titlebar {
+    background: #161b22; padding: 0.6rem 1rem; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 0.5rem;
+  }
+  .dot { width: 10px; height: 10px; border-radius: 50%; }
+  .sql-filename { margin-left: 0.5rem; color: var(--dim); font-family: 'JetBrains Mono', monospace; font-size: 0.75rem; }
+  pre {
+    margin: 0; padding: 1.5rem;
+    font-family: 'JetBrains Mono', monospace; font-size: 0.85rem;
+    line-height: 1.8; color: #c9d1d9; overflow-x: auto;
+  }
+  .kw { color: #ff7b72; }
+  .cm { color: #8b949e; }
+
+  /* Key Point Panel */
+  .keypoint-wrap {
+    background: var(--surface); border-radius: 8px; padding: 2rem;
+    display: flex; flex-direction: column; align-items: center; text-align: center; gap: 1rem;
+    border: 1px solid transparent;
+  }
+  .kp-icon {
+    width: 64px; height: 64px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center; font-size: 1.8rem;
+    border: 2px solid;
+  }
+  .kp-label {
+    font-family: 'JetBrains Mono', monospace; font-size: 0.7rem;
+    letter-spacing: 0.2em; text-transform: uppercase;
+  }
+  .kp-text { font-size: 1.15rem; line-height: 1.7; color: var(--text); max-width: 600px; }
+
+  /* Reference Section */
+  .ref-section {
+    margin-top: 2rem; background: var(--surface); border: 1px solid var(--border);
+    border-radius: 8px; padding: 1.25rem 1.5rem;
+  }
+  .ref-title {
+    font-family: 'JetBrains Mono', monospace; font-size: 0.7rem;
+    letter-spacing: 0.2em; color: var(--dim); text-transform: uppercase; margin-bottom: 1rem;
+  }
+  .notation-grid { display: flex; gap: 1.5rem; flex-wrap: wrap; }
+  .notation-item { display: flex; align-items: center; gap: 0.75rem; }
+  .notation-sym {
+    font-family: 'JetBrains Mono', monospace; font-size: 1.1rem; color: var(--teal);
+    background: #0f0f13; padding: 0.25rem 0.6rem; border-radius: 4px; min-width: 40px; text-align: center;
+  }
+  .notation-name { color: var(--text); font-size: 0.85rem; }
+  .notation-desc { color: var(--dim); font-size: 0.75rem; font-family: 'JetBrains Mono', monospace; }
+
+  /* Comparison Table */
+  .comp-table { width: 100%; border-collapse: collapse; font-family: 'JetBrains Mono', monospace; font-size: 0.82rem; }
+  .comp-table th { padding: 0.5rem 0.75rem; text-align: left; color: var(--dim); font-weight: normal; border-bottom: 1px solid var(--border); }
+  .comp-table td { padding: 0.5rem 0.75rem; border-bottom: 1px solid #1f1f2a; color: var(--muted); }
+
+  @media (max-width: 700px) {
+    .rel-tabs { flex-direction: column; }
+    .tables-row { flex-direction: column; align-items: center; }
+    .desc-card { flex-direction: column; gap: 1rem; }
+    .connector { flex-direction: row; padding-top: 0; padding: 0.5rem 0; min-width: auto; gap: 0.5rem; }
+    .connector-line { width: 60px; height: 2px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="meta">
+    <span>RDBMS Fundamentals</span>
+    <span style="color:#333">—</span>
+    <span>Teaching Reference</span>
+  </div>
+  <h1>Table Relationships</h1>
+  <p>The three fundamental ways relational tables connect to each other</p>
+</header>
+
+<main>
+  <!-- Relationship Tabs -->
+  <div class="rel-tabs">
+    <div class="rel-tab active-11" data-rel="11" onclick="switchRel('11')">
+      <div class="sym">1 : 1</div>
+      <div>One-to-One</div>
+    </div>
+    <div class="rel-tab" data-rel="1n" onclick="switchRel('1n')">
+      <div class="sym">1 : N</div>
+      <div>One-to-Many</div>
+    </div>
+    <div class="rel-tab" data-rel="mn" onclick="switchRel('mn')">
+      <div class="sym">M : N</div>
+      <div>Many-to-Many</div>
+    </div>
+  </div>
+
+  <!-- Description Card -->
+  <div class="desc-card" id="desc-card">
+    <div class="col">
+      <div class="label" id="def-label">Definition</div>
+      <p id="def-text"></p>
+    </div>
+    <div class="col">
+      <div class="label" id="ex-label">Real-World Example</div>
+      <p id="ex-text" style="font-style:italic"></p>
+    </div>
+  </div>
+
+  <!-- View Tabs -->
+  <div class="view-tabs">
+    <div class="view-tab active" onclick="switchView('visual')">📊 Visual</div>
+    <div class="view-tab" onclick="switchView('sql')">💾 SQL</div>
+    <div class="view-tab" onclick="switchView('keypoint')">💡 Key Point</div>
+  </div>
+
+  <!-- Visual Panel -->
+  <div class="panel active" id="panel-visual">
+    <div class="visual-wrap">
+      <div class="tables-row" id="tables-row"></div>
+      <div class="hint">↑ Hover over rows to highlight related records</div>
+    </div>
+  </div>
+
+  <!-- SQL Panel -->
+  <div class="panel" id="panel-sql">
+    <div class="sql-wrap">
+      <div class="sql-titlebar">
+        <div class="dot" style="background:#ff5f57"></div>
+        <div class="dot" style="background:#febc2e"></div>
+        <div class="dot" style="background:#28c840"></div>
+        <span class="sql-filename">schema.sql</span>
+      </div>
+      <pre id="sql-code"></pre>
+    </div>
+  </div>
+
+  <!-- Key Point Panel -->
+  <div class="panel" id="panel-keypoint">
+    <div class="keypoint-wrap" id="kp-wrap">
+      <div class="kp-icon" id="kp-icon">💡</div>
+      <div class="kp-label" id="kp-label"></div>
+      <p class="kp-text" id="kp-text"></p>
+    </div>
+  </div>
+
+  <!-- Crow's Foot Notation -->
+  <div class="ref-section">
+    <div class="ref-title">Crow's Foot Notation Reference</div>
+    <div class="notation-grid">
+      <div class="notation-item">
+        <code class="notation-sym">||</code>
+        <div><div class="notation-name">Exactly One</div><div class="notation-desc">Must have exactly 1</div></div>
+      </div>
+      <div class="notation-item">
+        <code class="notation-sym">|&lt;</code>
+        <div><div class="notation-name">One or More</div><div class="notation-desc">At least 1, possibly many</div></div>
+      </div>
+      <div class="notation-item">
+        <code class="notation-sym">O|</code>
+        <div><div class="notation-name">Zero or One</div><div class="notation-desc">Optional, but max 1</div></div>
+      </div>
+      <div class="notation-item">
+        <code class="notation-sym">O&lt;</code>
+        <div><div class="notation-name">Zero or More</div><div class="notation-desc">Optional, any number (∞)</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Comparison Table -->
+  <div class="ref-section" style="margin-top:1.5rem">
+    <div class="ref-title">Quick Comparison</div>
+    <table class="comp-table">
+      <thead>
+        <tr>
+          <th>Type</th><th>Symbol</th><th>Foreign Key Location</th><th>UNIQUE on FK?</th><th>Junction Table?</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td style="color:#4ECDC4">One-to-One</td>
+          <td>1:1</td><td>'Many' side (any)</td><td>✅ Yes</td><td>❌ No</td>
+        </tr>
+        <tr>
+          <td style="color:#F7DC6F">One-to-Many</td>
+          <td>1:N</td><td>'Many' side</td><td>❌ No</td><td>❌ No</td>
+        </tr>
+        <tr>
+          <td style="color:#E8A0BF">Many-to-Many</td>
+          <td>M:N</td><td>Junction table</td><td>Composite PK</td><td>✅ Yes</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</main>
+
+<script>
+const data = {
+  "11": {
+    color: "#4ECDC4", accent: "#1a9e94",
+    def: "Each record in Table A is associated with exactly one record in Table B, and vice versa.",
+    ex: "A person has one passport. One passport belongs to one person.",
+    keypoint: "The UNIQUE constraint on the foreign key column enforces the one-to-one rule.",
+    sql: `CREATE TABLE Person (
+  person_id INT <span class="kw">PRIMARY KEY</span>,
+  name <span class="kw">VARCHAR</span>(100)
+);
+
+<span class="kw">CREATE TABLE</span> Passport (
+  passport_id <span class="kw">INT PRIMARY KEY</span>,
+  person_id <span class="kw">INT UNIQUE</span>,        <span class="cm">-- UNIQUE enforces 1:1</span>
+  passport_num <span class="kw">VARCHAR</span>(20),
+  <span class="kw">FOREIGN KEY</span> (person_id) <span class="kw">REFERENCES</span> Person(person_id)
+);`,
+    left: { name: "Person", pk: "person_id", rows: [{id:1,label:"Alice"},{id:2,label:"Bob"},{id:3,label:"Carol"}] },
+    right: { name: "Passport", pk: "passport_id", fk: "person_id", rows: [{id:101,fk:1,label:"A123456"},{id:102,fk:2,label:"B789012"},{id:103,fk:3,label:"C345678"}] },
+    type: "two"
+  },
+  "1n": {
+    color: "#F7DC6F", accent: "#c9a800",
+    def: "One record in Table A can be associated with many records in Table B, but each record in Table B belongs to only one record in Table A.",
+    ex: "A customer can place many orders. Each order belongs to one customer.",
+    keypoint: "The foreign key is on the 'many' side. No UNIQUE constraint = multiple rows can share the same FK value.",
+    sql: `<span class="kw">CREATE TABLE</span> Customer (
+  customer_id <span class="kw">INT PRIMARY KEY</span>,
+  name <span class="kw">VARCHAR</span>(100)
+);
+
+<span class="kw">CREATE TABLE</span> Order_ (
+  order_id <span class="kw">INT PRIMARY KEY</span>,
+  customer_id <span class="kw">INT</span>,             <span class="cm">-- No UNIQUE = many allowed</span>
+  item <span class="kw">VARCHAR</span>(100),
+  <span class="kw">FOREIGN KEY</span> (customer_id) <span class="kw">REFERENCES</span> Customer(customer_id)
+);`,
+    left: { name: "Customer", pk: "customer_id", rows: [{id:1,label:"Alice"},{id:2,label:"Bob"}] },
+    right: { name: "Order", pk: "order_id", fk: "customer_id", rows: [{id:501,fk:1,label:"Laptop"},{id:502,fk:1,label:"Mouse"},{id:503,fk:1,label:"Keyboard"},{id:504,fk:2,label:"Monitor"}] },
+    type: "two"
+  },
+  "mn": {
+    color: "#E8A0BF", accent: "#c0587a",
+    def: "Records in Table A can relate to many records in Table B, and records in Table B can relate to many records in Table A. Requires a junction table.",
+    ex: "A student can enroll in many courses. A course can have many students.",
+    keypoint: "Many-to-Many always needs a junction (bridge/associative) table. The junction table holds two foreign keys that form a composite primary key.",
+    sql: `<span class="kw">CREATE TABLE</span> Student (
+  student_id <span class="kw">INT PRIMARY KEY</span>,
+  name <span class="kw">VARCHAR</span>(100)
+);
+
+<span class="kw">CREATE TABLE</span> Course (
+  course_id <span class="kw">INT PRIMARY KEY</span>,
+  name <span class="kw">VARCHAR</span>(100)
+);
+
+<span class="cm">-- Junction / Bridge table</span>
+<span class="kw">CREATE TABLE</span> Enrollment (
+  student_id <span class="kw">INT</span>,
+  course_id <span class="kw">INT</span>,
+  <span class="kw">PRIMARY KEY</span> (student_id, course_id),  <span class="cm">-- Composite PK</span>
+  <span class="kw">FOREIGN KEY</span> (student_id) <span class="kw">REFERENCES</span> Student(student_id),
+  <span class="kw">FOREIGN KEY</span> (course_id) <span class="kw">REFERENCES</span> Course(course_id)
+);`,
+    left: { name: "Student", pk: "student_id", rows: [{id:1,label:"Alice"},{id:2,label:"Bob"},{id:3,label:"Carol"}] },
+    junction: { name: "Enrollment", fk1: "student_id", fk2: "course_id", rows: [{fk1:1,fk2:10},{fk1:1,fk2:11},{fk1:2,fk2:10},{fk1:3,fk2:11},{fk1:3,fk2:12}] },
+    right: { name: "Course", pk: "course_id", rows: [{id:10,label:"Math"},{id:11,label:"Physics"},{id:12,label:"History"}] },
+    type: "three"
+  }
+};
+
+let currentRel = "11";
+let currentView = "visual";
+let hoveredSide = null, hoveredId = null;
+
+function switchRel(rel) {
+  currentRel = rel;
+  hoveredSide = null; hoveredId = null;
+  document.querySelectorAll('.rel-tab').forEach(t => {
+    t.className = 'rel-tab';
+    if (t.dataset.rel === rel) t.classList.add('active-' + rel);
+  });
+  renderAll();
+}
+
+function switchView(view) {
+  currentView = view;
+  document.querySelectorAll('.view-tab').forEach((t,i) => {
+    t.classList.toggle('active', ['visual','sql','keypoint'][i] === view);
+  });
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('panel-' + view).classList.add('active');
+}
+
+function renderAll() {
+  const d = data[currentRel];
+  const c = d.color, a = d.accent;
+
+  // Description card
+  const card = document.getElementById('desc-card');
+  card.style.borderColor = c + '30';
+  card.style.borderLeftColor = c;
+  document.getElementById('def-label').style.color = c;
+  document.getElementById('ex-label').style.color = c;
+  document.getElementById('def-text').textContent = d.def;
+  document.getElementById('ex-text').textContent = d.ex;
+
+  // SQL
+  document.getElementById('sql-code').innerHTML = d.sql;
+
+  // Key point
+  const kpWrap = document.getElementById('kp-wrap');
+  kpWrap.style.borderColor = c + '50';
+  const kpIcon = document.getElementById('kp-icon');
+  kpIcon.style.background = c + '20';
+  kpIcon.style.borderColor = c;
+  document.getElementById('kp-label').style.color = c;
+  document.getElementById('kp-label').textContent = 'Key Concept';
+  document.getElementById('kp-text').textContent = d.keypoint;
+
+  // Visual
+  if (d.type === "two") renderTwo(d);
+  else renderThree(d);
+}
+
+function renderTwo(d) {
+  const c = d.color;
+  const container = document.getElementById('tables-row');
+  container.innerHTML = '';
+
+  // Left
+  const leftCol = document.createElement('div');
+  leftCol.className = 'table-col';
+  leftCol.innerHTML = `<div class="table-side-label">Parent / 'One' side</div>` + buildTable(d.left, c, false, null);
+  container.appendChild(leftCol);
+
+  // Connector
+  const conn = document.createElement('div');
+  conn.className = 'connector';
+  conn.style.color = c;
+  conn.innerHTML = `<span>1</span><div class="connector-line" style="background:linear-gradient(to bottom,${c},${c}50)"></div><span>${currentRel === '11' ? '1' : 'N'}</span>`;
+  container.appendChild(conn);
+
+  // Right
+  const rightCol = document.createElement('div');
+  rightCol.className = 'table-col';
+  rightCol.innerHTML = `<div class="table-side-label">Child / 'Many' side</div>` + buildTable(d.right, c, true, d.right.fk);
+  container.appendChild(rightCol);
+
+  // Add hover events
+  container.querySelectorAll('.table-row').forEach(row => {
+    row.addEventListener('mouseenter', () => {
+      hoveredSide = row.dataset.side;
+      hoveredId = parseInt(row.dataset.id);
+      highlightTwo(d, c);
+    });
+    row.addEventListener('mouseleave', () => {
+      hoveredSide = null; hoveredId = null;
+      clearHighlight(c);
+    });
+  });
+}
+
+function buildTable(tbl, color, hasFk, fkCol) {
+  let html = `<div class="table-card" style="border-color:${color}40">
+    <div class="table-head" style="background:${color}15;border-bottom-color:${color}30;color:${color}">${tbl.name}</div>
+    <div class="table-schema">🔑 ${tbl.pk}${hasFk ? `<span class="fk-label">🔗 ${fkCol} (FK)</span>` : ''}</div>`;
+  tbl.rows.forEach(r => {
+    html += `<div class="table-row" data-side="${hasFk ? 'right' : 'left'}" data-id="${r.id}" data-fk="${r.fk || ''}">
+      <span class="row-id">${r.id}</span>
+      <span class="row-label">${r.label}</span>
+      ${r.fk !== undefined ? `<span class="row-fk">→ ${r.fk}</span>` : ''}
+    </div>`;
+  });
+  html += '</div>';
+  return html;
+}
+
+function highlightTwo(d, color) {
+  document.querySelectorAll('.table-row').forEach(row => {
+    const side = row.dataset.side;
+    const id = parseInt(row.dataset.id);
+    const fk = parseInt(row.dataset.fk);
+    let hi = false;
+    if (hoveredSide === 'left') hi = (side === 'left' && id === hoveredId) || (side === 'right' && fk === hoveredId);
+    if (hoveredSide === 'right') hi = (side === 'right' && id === hoveredId) || (side === 'left' && id === fk);
+    row.style.background = hi ? color + '25' : 'transparent';
+    row.querySelector('.row-label').style.color = hi ? color : '#ccc';
+  });
+}
+
+function clearHighlight(color) {
+  document.querySelectorAll('.table-row').forEach(row => {
+    row.style.background = 'transparent';
+    row.querySelector('.row-label').style.color = '#ccc';
+  });
+}
+
+function renderThree(d) {
+  const c = d.color;
+  const container = document.getElementById('tables-row');
+  container.innerHTML = '';
+
+  // Left
+  const leftCol = document.createElement('div');
+  leftCol.className = 'table-col';
+  leftCol.innerHTML = `<div class="table-side-label">Entity Table</div>` + buildSimpleTable(d.left, c, 'left');
+  container.appendChild(leftCol);
+
+  const conn1 = buildConnector(c, '1', 'N');
+  container.appendChild(conn1);
+
+  // Junction
+  const jCol = document.createElement('div');
+  jCol.className = 'table-col';
+  jCol.innerHTML = buildJunctionTable(d.junction, c);
+  container.appendChild(jCol);
+
+  const conn2 = buildConnector(c, 'N', '1');
+  container.appendChild(conn2);
+
+  // Right
+  const rightCol = document.createElement('div');
+  rightCol.className = 'table-col';
+  rightCol.innerHTML = `<div class="table-side-label">Entity Table</div>` + buildSimpleTable(d.right, c, 'right');
+  container.appendChild(rightCol);
+
+  // Hover
+  container.querySelectorAll('.table-row, .junction-row').forEach(row => {
+    row.addEventListener('mouseenter', () => {
+      hoveredSide = row.dataset.side;
+      hoveredId = parseInt(row.dataset.id);
+      highlightThree(d, c);
+    });
+    row.addEventListener('mouseleave', () => {
+      hoveredSide = null; hoveredId = null;
+      clearHighlight(c);
+      container.querySelectorAll('.junction-row').forEach(r => r.style.background = 'transparent');
+    });
+  });
+}
+
+function buildSimpleTable(tbl, color, side) {
+  let html = `<div class="table-card" style="border-color:${color}40">
+    <div class="table-head" style="background:${color}15;border-bottom-color:${color}30;color:${color}">${tbl.name}</div>
+    <div class="table-schema">🔑 ${tbl.pk}</div>`;
+  tbl.rows.forEach(r => {
+    html += `<div class="table-row" data-side="${side}" data-id="${r.id}">
+      <span class="row-id">${r.id}</span>
+      <span class="row-label">${r.label}</span>
+    </div>`;
+  });
+  html += '</div>';
+  return html;
+}
+
+function buildJunctionTable(j, color) {
+  let html = `<div class="junction-label">Junction Table</div>
+  <div class="junction-card">
+    <div class="table-head" style="background:${color}15;border-bottom-color:${color}30;color:${color}">${j.name}</div>
+    <div class="junction-schema">
+      <span><span class="fk-label">FK</span> ${j.fk1}</span>
+      <span><span class="fk-label">FK</span> ${j.fk2}</span>
+    </div>`;
+  j.rows.forEach((r,i) => {
+    html += `<div class="junction-row" data-side="junction" data-fk1="${r.fk1}" data-fk2="${r.fk2}" data-id="${i}">
+      <span>${r.fk1}</span><span class="arr">↔</span><span>${r.fk2}</span>
+    </div>`;
+  });
+  html += '</div>';
+  return html;
+}
+
+function buildConnector(color, top, bot) {
+  const el = document.createElement('div');
+  el.className = 'connector';
+  el.style.color = color;
+  el.innerHTML = `<span>${top}</span><div class="connector-line" style="background:${color};width:2px;height:50px"></div><span>${bot}</span>`;
+  return el;
+}
+
+function highlightThree(d, color) {
+  const j = d.junction;
+  // Find relevant junction rows
+  let relFk1s = [], relFk2s = [];
+  if (hoveredSide === 'left') {
+    relFk2s = j.rows.filter(r => r.fk1 === hoveredId).map(r => r.fk2);
+    relFk1s = [hoveredId];
+  } else if (hoveredSide === 'right') {
+    relFk1s = j.rows.filter(r => r.fk2 === hoveredId).map(r => r.fk1);
+    relFk2s = [hoveredId];
+  }
+
+  document.querySelectorAll('.table-row').forEach(row => {
+    const side = row.dataset.side;
+    const id = parseInt(row.dataset.id);
+    let hi = false;
+    if (side === 'left') hi = relFk1s.includes(id);
+    if (side === 'right') hi = relFk2s.includes(id);
+    row.style.background = hi ? color + '25' : 'transparent';
+    row.querySelector('.row-label').style.color = hi ? color : '#ccc';
+  });
+
+  document.querySelectorAll('.junction-row').forEach(row => {
+    const f1 = parseInt(row.dataset.fk1);
+    const f2 = parseInt(row.dataset.fk2);
+    const hi = (hoveredSide === 'left' && f1 === hoveredId) || (hoveredSide === 'right' && f2 === hoveredId);
+    row.style.background = hi ? color + '25' : 'transparent';
+  });
+}
+
+// Init
+renderAll();
+</script>
+</body>
+</html>
